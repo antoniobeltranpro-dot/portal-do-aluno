@@ -443,18 +443,32 @@ function alternarFormularioLiberacao() {
 $("lib-alvo-tipo").addEventListener("change", alternarFormularioLiberacao);
 $("lib-escopo").addEventListener("change", alternarFormularioLiberacao);
 
+const fichasSelecionadas = new Set();
+function atualizarContagemFichas() {
+  const n = fichasSelecionadas.size;
+  $("lib-ficha-contagem").textContent = n
+    ? `${n} ficha${n > 1 ? "s" : ""} selecionada${n > 1 ? "s" : ""}.`
+    : "Nenhuma ficha selecionada.";
+}
 function preencherFichasLiberacao() {
   const busca = ($("lib-ficha-busca")?.value || "").trim().toLowerCase();
   const candidatas = estado.fichas.filter((f) =>
     !busca || `${f.title} ${f.composer || ""} ${f.instrument || ""}`.toLowerCase().includes(busca));
-  $("lib-ficha").innerHTML = candidatas.slice(0, 200).map((f) =>
-    `<option value="${f.id}">#${f.id} · ${esc(f.title)}${f.composer ? " — " + esc(f.composer) : ""}` +
-    `${f.instrument ? " · " + esc(f.instrument) : ""}${f.level ? " · N" + f.level : ""}` +
-    `${f.has_file ? "" : " · sem PDF"}</option>`).join("") ||
-    `<option value="">— nenhuma ficha encontrada —</option>`;
+  $("lib-ficha").innerHTML = candidatas.slice(0, 200).map((f) => `
+    <label class="ficha-check">
+      <input type="checkbox" value="${f.id}" ${fichasSelecionadas.has(f.id) ? "checked" : ""}>
+      <span>#${f.id} · ${esc(f.title)}${f.composer ? " — " + esc(f.composer) : ""}${f.instrument ? " · " + esc(f.instrument) : ""}${f.level ? " · N" + f.level : ""}${f.has_file ? "" : " · sem PDF"}</span>
+    </label>`).join("") ||
+    `<p class="texto-suave">— nenhuma ficha encontrada —</p>`;
+  $("lib-ficha").querySelectorAll('input[type="checkbox"]').forEach((c) =>
+    c.addEventListener("change", () => {
+      const id = Number(c.value);
+      if (c.checked) fichasSelecionadas.add(id); else fichasSelecionadas.delete(id);
+      atualizarContagemFichas();
+    }));
+  atualizarContagemFichas();
   preencherSelect($("lib-instrumento"),
     distintos(estado.fichas.map((f) => f.instrument)), "Escolha o instrumento");
-  // o select de instrumento não pode ficar vazio na regra: remove a opção vazia
   const sel = $("lib-instrumento");
   if (sel.options[0]?.value === "") sel.remove(0);
 }
@@ -473,7 +487,7 @@ $("form-liberacao").addEventListener("submit", async (e) => {
   }
   let regras = [regra];
   if ($("lib-escopo").value === "ficha") {
-    const ids = [...$("lib-ficha").selectedOptions].map((o) => Number(o.value)).filter(Boolean);
+    const ids = [...fichasSelecionadas];
     if (!ids.length) { $("liberacao-status").textContent = "Escolha ao menos uma ficha."; return; }
     regras = ids.map((id) => ({ ...regra, score_id: id }));
   } else {
@@ -484,7 +498,7 @@ $("form-liberacao").addEventListener("submit", async (e) => {
   const { error } = await sb.from("grants").insert(regras);
   $("liberacao-status").textContent = error
     ? "Não consegui salvar a regra." : (regras.length > 1 ? `${regras.length} regras salvas ✓` : "Regra salva ✓");
-  if (!error) await carregarProfessor();
+  if (!error) { fichasSelecionadas.clear(); await carregarProfessor(); }
 });
 
 function descreverRegra(r) {
