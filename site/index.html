@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Portal do Aluno — Antonio Beltran</title>
+  <meta name="description" content="Partituras, dúvidas e registro de estudo dos alunos de Antonio Beltran de Ataide Miranda.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topo">
+    <div class="topo-inner">
+      <div class="marca">
+        <span class="marca-ornamento" aria-hidden="true">𝄞</span>
+        <div>
+          <h1>Portal do Aluno</h1>
+          <p>Antonio Beltran de Ataide Miranda</p>
+        </div>
+      </div>
+      <div id="area-usuario" class="area-usuario" hidden>
+        <span id="usuario-nome"></span>
+        <button id="btn-trocar-senha" class="btn btn-fantasma" type="button">Trocar senha</button>
+        <button id="btn-sair" class="btn btn-fantasma" type="button">Sair</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="conteudo">
+    <div id="aviso-config" class="aviso aviso-erro" hidden>
+      <strong>Configuração pendente:</strong> preencha <code>config.js</code> com a URL e a
+      chave anon do Supabase e a URL do Worker (veja o README). A aba
+      “Sobre o professor” já pode ser vista abaixo.
+    </div>
+    <div id="aviso-geral" class="aviso" role="status" hidden></div>
+
+    <!-- ============ LOGIN ============ -->
+    <section id="tela-login" class="cartao login" hidden>
+      <h2>Entrar</h2>
+      <p class="texto-suave">Use o e-mail e a senha que o professor cadastrou para você.</p>
+      <form id="form-login">
+        <label for="login-email">E-mail</label>
+        <input id="login-email" type="email" autocomplete="username" required>
+        <label for="login-senha">Senha</label>
+        <input id="login-senha" type="password" autocomplete="current-password" required>
+        <button class="btn btn-primario btn-bloco" type="submit">Entrar</button>
+        <p id="login-erro" class="erro" role="alert" hidden></p>
+      </form>
+      <button id="btn-esqueci" class="btn btn-link" type="button">Esqueci minha senha</button>
+    </section>
+
+    <!-- ============ APP ============ -->
+    <div id="tela-app" hidden>
+      <nav class="abas" aria-label="Seções do portal">
+        <button class="aba ativa" data-aba="partituras" type="button">Partituras</button>
+        <button class="aba" data-aba="duvidas" type="button">Dúvidas</button>
+        <button class="aba" data-aba="estudo" type="button">Estudo da semana</button>
+        <button class="aba" data-aba="sobre" type="button">Sobre o professor</button>
+        <button class="aba" data-aba="professor" id="aba-professor" type="button" hidden>Professor</button>
+      </nav>
+
+      <!-- Partituras -->
+      <section id="painel-partituras" class="painel">
+        <div class="filtros">
+          <input id="busca" type="search" placeholder="Buscar por título ou compositor…" aria-label="Buscar partitura">
+          <select id="filtro-instrumento" aria-label="Filtrar por instrumento"></select>
+          <select id="filtro-nivel" aria-label="Filtrar por nível">
+            <option value="">Todos os níveis</option>
+            <option value="1">N1</option>
+            <option value="2">N2</option>
+            <option value="3">N3</option>
+            <option value="4">N4</option>
+            <option value="0">Sem nível</option>
+          </select>
+          <select id="filtro-tipo" aria-label="Filtrar por tipo"></select>
+        </div>
+        <p id="partituras-resumo" class="texto-suave"></p>
+        <div id="lista-partituras" class="grade-partituras"></div>
+      </section>
+
+      <!-- Dúvidas -->
+      <section id="painel-duvidas" class="painel" hidden>
+        <form id="form-duvida" class="cartao">
+          <h2>Enviar uma dúvida</h2>
+          <label for="duvida-texto">Sua pergunta para o professor</label>
+          <textarea id="duvida-texto" rows="4" maxlength="4000" required
+            placeholder="Ex.: na página 2 do método, como estudo o trecho em semicolcheias?"></textarea>
+          <button class="btn btn-primario" type="submit">Enviar dúvida</button>
+        </form>
+        <h2 class="titulo-secao">Suas dúvidas</h2>
+        <div id="lista-duvidas"></div>
+      </section>
+
+      <!-- Estudo da semana -->
+      <section id="painel-estudo" class="painel" hidden>
+        <div class="cartao">
+          <div class="semana-nav">
+            <button id="semana-anterior" class="btn btn-fantasma" type="button">← Semana anterior</button>
+            <h2 id="semana-titulo"></h2>
+            <button id="semana-seguinte" class="btn btn-fantasma" type="button">Semana seguinte →</button>
+          </div>
+          <p class="texto-suave">Marque o que você fez no estudo desta semana (segunda a domingo) e salve.</p>
+          <div class="estudo-opcoes">
+            <label><input type="checkbox" id="est-solfejou"> Solfejou</label>
+            <label><input type="checkbox" id="est-dedilhou"> Dedilhou</label>
+            <label><input type="checkbox" id="est-solfejou-e-tocou"> Solfejou e tocou</label>
+            <label><input type="checkbox" id="est-metronomo"> Metrônomo</label>
+            <label><input type="checkbox" id="est-playback"> Playback</label>
+          </div>
+          <div class="acoes">
+            <button id="btn-salvar-estudo" class="btn btn-primario" type="button">Salvar registro</button>
+            <button id="btn-semana-atual" class="btn btn-fantasma" type="button">Voltar para esta semana</button>
+            <span id="estudo-status" class="texto-suave" role="status"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Sobre o professor -->
+      <section id="painel-sobre" class="painel" hidden>
+        <article class="cartao sobre">
+          <img src="professor-antonio.jpg" alt="Antonio Beltran de terno, com clarinete, em sala de concerto" class="sobre-foto">
+          <div class="sobre-texto">
+            <h2>Antonio Beltran de Ataide Miranda</h2>
+            <p class="sobre-subtitulo">Clarinete e Clarinete Baixo</p>
+            <p>Nascido em 1994 na cidade de Arujá-SP, clarinetista e claronista. Iniciou os
+              estudos na Escola Municipal de Música de São Paulo em 2011, com Otinilo Pacheco
+              e Marta Vidgal. Em 2016 ingressou na EMESP Tom Jobim, com Edmilson Nery e Michel
+              Moraes, complementando com aulas particulares regulares com Tiago Nagel. Em 2021
+              concluiu o Bacharelado em Música com Habilitação em Clarinete pela Faculdade
+              Cantareira, na classe de Diogo Maia. Fez especialização na EMESP Tom Jobim com
+              Edmilson Nery e estudos na França com Lilian Harismed, claronista da Radio
+              Orquestra da França.</p>
+            <p>Também possui formação em Violão Popular e Erudito pela Escola Livre de Música
+              de Arujá e Formação Técnica em Regência Coral pelo Centro Paula Souza.</p>
+            <p>É professor de madeiras no projeto Espaço Criança, na Fundação Presbiteriana
+              de São Paulo, e participa ativamente da Orquestra Filarmônica SENAI-SP.</p>
+            <h3>Festivais</h3>
+            <p>Festival Internacional de Pelotas e Festival Internacional de Londrina.</p>
+            <h3>Grupos sinfônicos</h3>
+            <ul>
+              <li>Orquestra Sinfônica da Cidade de Poá (2011–2013)</li>
+              <li>Orquestra Sinfônica do Porto de Santos (2015)</li>
+              <li>Banda Sinfônica de Taubaté (2014–2024) — Spalla</li>
+              <li>Orquestra Sinfônica Jovem de Taubaté (2014–2024)</li>
+              <li>Banda Filarmônica de São Paulo (2019–atual), como clarinetista e claronista</li>
+              <li>Orquestra Jovem Municipal de Guarulhos (2020–2023) — Chefe de Naipe</li>
+              <li>Orquestra Filarmônica SENAI-SP — participação ativa</li>
+            </ul>
+            <h3>Turnês</h3>
+            <p>Com a Sphaera Rock Orquestra: Dragon Concert (novembro de 2023) e
+              Pegasus Symphony (março de 2024).</p>
+          </div>
+        </article>
+      </section>
+
+      <!-- Área do professor -->
+      <section id="painel-professor" class="painel" hidden>
+        <p id="professor-resumo" class="texto-suave"></p>
+
+        <div class="cartao">
+          <h2>Criar aluno</h2>
+          <p class="texto-suave">Cria o login (e-mail + senha temporária) e o perfil do aluno.
+            Passe a senha temporária para o aluno e peça para ele trocar em “Trocar senha”.</p>
+          <form id="form-criar-aluno" class="form-grade">
+            <div><label for="novo-nome">Nome</label>
+              <input id="novo-nome" required maxlength="120"></div>
+            <div><label for="novo-email">E-mail</label>
+              <input id="novo-email" type="email" required></div>
+            <div><label for="novo-senha">Senha temporária (mín. 8)</label>
+              <input id="novo-senha" type="text" required minlength="8" autocomplete="off"></div>
+            <div><label for="novo-instrumento">Instrumento</label>
+              <input id="novo-instrumento" list="lista-instrumentos" maxlength="60"></div>
+            <div><label for="novo-nivel">Nível</label>
+              <select id="novo-nivel">
+                <option value="">—</option><option value="1">N1</option><option value="2">N2</option>
+                <option value="3">N3</option><option value="4">N4</option>
+              </select></div>
+            <div><label for="novo-turma">Turma</label>
+              <input id="novo-turma" maxlength="60" placeholder="Ex.: ter-qua-14h"></div>
+            <div class="form-acao"><button class="btn btn-primario" type="submit">Criar aluno</button></div>
+          </form>
+          <p id="criar-aluno-status" class="texto-suave" role="status"></p>
+        </div>
+
+        <div class="cartao">
+          <h2>Alunos</h2>
+          <div id="lista-alunos" class="tabela-wrap"></div>
+        </div>
+
+        <div class="cartao">
+          <h2>Liberar / bloquear partituras</h2>
+          <p class="texto-suave">Libere uma ficha avulsa ou tudo de um instrumento+nível,
+            para um aluno ou para uma turma inteira. “Bloquear” (deny) vence qualquer liberação.</p>
+          <form id="form-liberacao" class="form-grade">
+            <div><label for="lib-alvo-tipo">Para</label>
+              <select id="lib-alvo-tipo">
+                <option value="aluno">Um aluno</option>
+                <option value="turma">Uma turma</option>
+              </select></div>
+            <div id="lib-alvo-aluno-wrap"><label for="lib-aluno">Aluno</label>
+              <select id="lib-aluno"></select></div>
+            <div id="lib-alvo-turma-wrap" hidden><label for="lib-turma">Turma</label>
+              <input id="lib-turma" list="lista-turmas" maxlength="60"></div>
+            <div><label for="lib-escopo">O quê</label>
+              <select id="lib-escopo">
+                <option value="ficha">Uma ficha avulsa</option>
+                <option value="instrumento">Instrumento + nível</option>
+              </select></div>
+            <div id="lib-ficha-wrap"><label for="lib-ficha-busca">Buscar ficha</label>
+              <input id="lib-ficha-busca" type="search" placeholder="Título ou compositor…">
+              <select id="lib-ficha" size="6" aria-label="Ficha"></select></div>
+            <div id="lib-instrumento-wrap" hidden><label for="lib-instrumento">Instrumento</label>
+              <select id="lib-instrumento"></select>
+              <label for="lib-nivel">Nível</label>
+              <select id="lib-nivel">
+                <option value="">Todos os níveis</option>
+                <option value="1">N1</option><option value="2">N2</option>
+                <option value="3">N3</option><option value="4">N4</option>
+                <option value="0">Sem nível</option>
+              </select></div>
+            <div><label for="lib-efeito">Efeito</label>
+              <select id="lib-efeito">
+                <option value="allow">Liberar</option>
+                <option value="deny">Bloquear</option>
+              </select></div>
+            <div class="form-acao"><button class="btn btn-primario" type="submit">Salvar regra</button></div>
+          </form>
+          <p id="liberacao-status" class="texto-suave" role="status"></p>
+          <h3>Regras atuais</h3>
+          <div id="lista-liberacoes" class="tabela-wrap"></div>
+        </div>
+
+        <div class="cartao">
+          <h2>Dúvidas recebidas</h2>
+          <div id="lista-duvidas-professor"></div>
+        </div>
+
+        <div class="cartao">
+          <h2>Registros de estudo</h2>
+          <div class="filtros">
+            <button id="reg-semana-anterior" class="btn btn-fantasma" type="button">← Semana anterior</button>
+            <strong id="reg-semana-titulo"></strong>
+            <button id="reg-semana-seguinte" class="btn btn-fantasma" type="button">Semana seguinte →</button>
+          </div>
+          <div id="lista-registros" class="tabela-wrap"></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Sobre visível também sem login/configuração -->
+    <section id="sobre-publico" hidden></section>
+  </main>
+
+  <footer class="rodape">
+    <p>Portal do Aluno — Antonio Beltran de Ataide Miranda · Material de estudo, uso pessoal do aluno.</p>
+  </footer>
+
+  <datalist id="lista-instrumentos"></datalist>
+  <datalist id="lista-turmas"></datalist>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
