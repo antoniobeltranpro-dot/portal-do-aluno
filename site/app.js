@@ -471,17 +471,19 @@ $("form-liberacao").addEventListener("submit", async (e) => {
     regra.student_id = $("lib-aluno").value;
     if (!regra.student_id) { $("liberacao-status").textContent = "Cadastre um aluno primeiro."; return; }
   }
+  let regras = [regra];
   if ($("lib-escopo").value === "ficha") {
-    regra.score_id = Number($("lib-ficha").value);
-    if (!regra.score_id) { $("liberacao-status").textContent = "Escolha uma ficha."; return; }
+    const ids = [...$("lib-ficha").selectedOptions].map((o) => Number(o.value)).filter(Boolean);
+    if (!ids.length) { $("liberacao-status").textContent = "Escolha ao menos uma ficha."; return; }
+    regras = ids.map((id) => ({ ...regra, score_id: id }));
   } else {
     regra.instrument = $("lib-instrumento").value;
     regra.level = $("lib-nivel").value === "" ? null : Number($("lib-nivel").value);
     if (!regra.instrument) { $("liberacao-status").textContent = "Escolha o instrumento."; return; }
   }
-  const { error } = await sb.from("grants").insert(regra);
+  const { error } = await sb.from("grants").insert(regras);
   $("liberacao-status").textContent = error
-    ? "Não consegui salvar a regra." : "Regra salva ✓";
+    ? "Não consegui salvar a regra." : (regras.length > 1 ? `${regras.length} regras salvas ✓` : "Regra salva ✓");
   if (!error) await carregarProfessor();
 });
 
@@ -498,19 +500,33 @@ function descreverRegra(r) {
   return { alvo, escopo };
 }
 function renderizarRegras(regras) {
-  $("lista-liberacoes").innerHTML = regras.length ? `
-    <table><thead><tr><th>Efeito</th><th>Para</th><th>O quê</th><th></th></tr></thead><tbody>
-    ${regras.map((r) => {
-      const d = descreverRegra(r);
-      return `<tr>
-        <td>${r.effect === "allow"
-          ? '<span class="selo">Liberar</span>' : '<span class="selo" style="border-color:#7a2e2e;color:var(--erro)">Bloquear</span>'}</td>
-        <td>${esc(d.alvo)}</td><td>${esc(d.escopo)}</td>
-        <td><button class="btn btn-perigo" data-revogar="${r.id}" type="button">Revogar</button></td>
-      </tr>`;
-    }).join("")}
-    </tbody></table>`
-    : `<p class="texto-suave">Nenhuma regra ainda — os alunos não veem nenhuma partitura até você liberar.</p>`;
+  if (!regras.length) {
+    $("lista-liberacoes").innerHTML =
+      `<p class="texto-suave">Nenhuma regra ainda — os alunos não veem nenhuma partitura até você liberar.</p>`;
+    return;
+  }
+  const grupos = new Map();
+  for (const r of regras) {
+    const alvo = r.student_id ? (r.profiles?.name || "aluno") : `Turma ${r.class_name}`;
+    if (!grupos.has(alvo)) grupos.set(alvo, []);
+    grupos.get(alvo).push(r);
+  }
+  $("lista-liberacoes").innerHTML = [...grupos.entries()]
+    .sort((x, y) => x[0].localeCompare(y[0], "pt-BR"))
+    .map(([alvo, lista]) => `
+      <h4>${esc(alvo)} <span class="texto-suave">(${lista.length} regra${lista.length > 1 ? "s" : ""})</span></h4>
+      <table><thead><tr><th>Efeito</th><th>O quê</th><th></th></tr></thead><tbody>
+      ${lista.map((r) => {
+        const d = descreverRegra(r);
+        return `<tr>
+          <td>${r.effect === "allow"
+            ? '<span class="selo">Liberar</span>' : '<span class="selo" style="border-color:#7a2e2e;color:var(--erro)">Bloquear</span>'}</td>
+          <td>${esc(d.escopo)}</td>
+          <td><button class="btn btn-perigo" data-revogar="${r.id}" type="button">Revogar</button></td>
+        </tr>`;
+      }).join("")}
+      </tbody></table>`)
+    .join("");
   document.querySelectorAll("[data-revogar]").forEach((b) =>
     b.addEventListener("click", async () => {
       if (!confirm("Revogar esta regra?")) return;
