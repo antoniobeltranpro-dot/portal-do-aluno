@@ -322,12 +322,45 @@ const IDS_ESTUDO = {
   solfejou_e_tocou: "est-solfejou-e-tocou", metronomo: "est-metronomo",
   playback: "est-playback",
 };
+const ROTULOS_ESTUDO = { solfejou: "Solfejou", dedilhou: "Dedilhou", solfejou_e_tocou: "Solfejou e tocou", metronomo: "Metrônomo", playback: "Playback" };
+function linhaDetalhe(d = {}) {
+  const opcoes = estado.fichas.map((f) =>
+    `<option value="${f.id}" ${f.id === d.score_id ? "selected" : ""}>${esc(f.title)}${f.composer ? " — " + esc(f.composer) : ""}</option>`).join("");
+  const checks = CAMPOS_ESTUDO.map((c) =>
+    `<label><input type="checkbox" data-det-campo="${c}" ${d[c] ? "checked" : ""}> ${ROTULOS_ESTUDO[c]}</label>`).join("");
+  return `<div class="detalhe-estudo cartao">
+    <select data-det-ficha><option value="">Escolha a partitura…</option>${opcoes}</select>
+    <input data-det-pagina placeholder="Página / exercício (ex.: pág. 12, ex. 3)" value="${esc(d.pagina || "")}">
+    <div class="estudo-opcoes">${checks}</div>
+    <button type="button" class="btn btn-fantasma" data-det-remover>Remover</button>
+  </div>`;
+}
+function renderizarDetalhes(detalhes) {
+  $("estudo-detalhes").innerHTML = (detalhes?.length ? detalhes : [{}]).map(linhaDetalhe).join("");
+  document.querySelectorAll("[data-det-remover]").forEach((b) =>
+    b.addEventListener("click", () => b.closest(".detalhe-estudo").remove()));
+}
+$("btn-add-detalhe").addEventListener("click", () => {
+  $("estudo-detalhes").insertAdjacentHTML("beforeend", linhaDetalhe());
+  const linhas = document.querySelectorAll(".detalhe-estudo");
+  linhas[linhas.length - 1].querySelector("[data-det-remover]")
+    .addEventListener("click", (e) => e.target.closest(".detalhe-estudo").remove());
+});
+function coletarDetalhes() {
+  return [...document.querySelectorAll(".detalhe-estudo")].map((el) => {
+    const d = { score_id: Number(el.querySelector("[data-det-ficha]").value) || null,
+      pagina: el.querySelector("[data-det-pagina]").value.trim() };
+    CAMPOS_ESTUDO.forEach((c) => { d[c] = el.querySelector(`[data-det-campo="${c}"]`).checked; });
+    return d;
+  }).filter((d) => d.score_id);
+}
 async function carregarEstudo() {
   $("semana-titulo").textContent = rotuloSemana(estado.semanaEstudo);
   const { data } = await sb.from("study_logs").select("*")
     .eq("student_id", estado.perfil.id)
     .eq("week_start", isoLocal(estado.semanaEstudo)).maybeSingle();
   CAMPOS_ESTUDO.forEach((c) => { $(IDS_ESTUDO[c]).checked = !!data?.[c]; });
+  renderizarDetalhes(data?.details);
   $("estudo-status").textContent = data ? "Registro já salvo nesta semana." : "";
 }
 function mudarSemanaEstudo(delta) {
@@ -343,6 +376,7 @@ $("btn-semana-atual").addEventListener("click", () => {
 $("btn-salvar-estudo").addEventListener("click", async () => {
   const registro = { student_id: estado.perfil.id, week_start: isoLocal(estado.semanaEstudo) };
   CAMPOS_ESTUDO.forEach((c) => { registro[c] = $(IDS_ESTUDO[c]).checked; });
+  registro.details = coletarDetalhes();
   const { error } = await sb.from("study_logs")
     .upsert(registro, { onConflict: "student_id,week_start" });
   $("estudo-status").textContent = error
@@ -592,7 +626,12 @@ async function carregarRegistros() {
       const celula = (campo) => r
         ? `<td class="${r[campo] ? "marca-sim" : "marca-nao"}">${r[campo] ? "✓" : "—"}</td>`
         : `<td class="marca-nao">sem registro</td>`;
-      return `<tr><td>${esc(a.name)}</td>${CAMPOS_ESTUDO.map(celula).join("")}</tr>`;
+      const det = (r?.details || []).map((d) => {
+        const f = estado.fichas.find((x) => x.id === d.score_id);
+        const feitos = CAMPOS_ESTUDO.filter((c) => d[c]).map((c) => ROTULOS_ESTUDO[c]).join(", ");
+        return `<div>${esc(f ? f.title : "Partitura " + d.score_id)}${d.pagina ? " · " + esc(d.pagina) : ""}${feitos ? " · " + esc(feitos) : ""}</div>`;
+      }).join("");
+      return `<tr><td>${esc(a.name)}${det ? `<div class="texto-suave">${det}</div>` : ""}</td>${CAMPOS_ESTUDO.map(celula).join("")}</tr>`;
     }).join("")}
     </tbody></table>`
     : `<p class="texto-suave">Nenhum aluno cadastrado ainda.</p>`;
