@@ -164,7 +164,7 @@ td .mini { width: 7.5rem; }
 .marca-arte { max-height: 11rem; max-width: min(38rem, 92vw); width: auto; border-radius: .5rem; display: block; }
 @media (max-width: 640px) {
   .marca { margin-left: 0; }
-  .marca-arte { max-width: 100%; width: 100%; height: auto; max-height: none; }
+  .marca-arte { max-width: 88vw; width: 88vw; height: auto; max-height: none; }
   .topo-inner { padding: .6rem .8rem; }
 }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
