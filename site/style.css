@@ -160,3 +160,6 @@ td .mini { width: 7.5rem; }
   .sobre-foto { width: 100%; }
   .semana-nav h2 { order: -1; flex-basis: 100%; }
 }
+
+.marca-arte { max-height: 7.5rem; max-width: min(26rem, 80vw); width: auto; border-radius: .5rem; display: block; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
